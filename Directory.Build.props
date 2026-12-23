@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
+    <Version>1.1.0</Version>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)'=='VoxRecast' Or '$(MSBuildProjectName)'=='VoiceInput'">
+    <Compile Include="..\Shared\*.cs" />
+    <Reference Include="System.Speech" />
+    <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
+    <Reference Include="sherpa-onnx" HintPath="..\assets\lib\net45\sherpa-onnx.dll" />
+    <Content Include="..\native-build\vs\bin\Release\sherpa-onnx-c-api.dll;..\native-build\vs\_deps\onnxruntime-src\lib\onnxruntime.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="Always"/>
+    <Content Include="..\assets\model.int8.onnx;..\assets\tokens.txt" Link="SenseVoice\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+</Project>

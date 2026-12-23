@@ -1,0 +1,12 @@
+SenseVoiceSmall by the FunAudioLLM / FunASR team, Alibaba Group.
+https://github.com/FunAudioLLM/SenseVoice
+Includes the sherpa-onnx conversion sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17
+https://k2-fsa.github.io/sherpa/onnx/sense-voice/pretrained.html
+See SenseVoice-MODEL-LICENSE.txt for the model license.
+
+sherpa-onnx v1.12.23, The Next-gen Kaldi development team
+Copyright 2019-2023 Xiaomi Corporation. Apache License 2.0, see Sherpa-LICENSE.txt.
+https://github.com/k2-fsa/sherpa-onnx
+
+ONNX Runtime 1.23.2, Microsoft. See ORT-LICENSE.txt and ORT-NOTICES.txt.
+https://github.com/microsoft/onnxruntime

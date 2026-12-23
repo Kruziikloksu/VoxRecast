@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <Version>1.2.4</Version>
+    <AssemblyName>VoxRecast</AssemblyName>
+    <Product>VoxRecast</Product>
+    <AssemblyTitle>VoxRecast</AssemblyTitle>
+    <Description>本地语音转文字与微软语音朗读</Description>
+    <ApplicationIcon>VoxRecast.ico</ApplicationIcon>
+    <OutputType>WinExe</OutputType>
+    <PlatformTarget>x64</PlatformTarget>
+    <UseWindowsForms>true</UseWindowsForms>
+    <WinSDK Condition="'$(WinSDK)'==''">$(MSBuildProgramFiles32)\Windows Kits\10\UnionMetadata\10.0.22621.0</WinSDK>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Windows" HintPath="$(WinSDK)\Windows.winmd" Private="false"/>
+    <Reference Include="System.Runtime.WindowsRuntime" HintPath="$(SystemRoot)\Microsoft.NET\Framework64\v4.0.30319\System.Runtime.WindowsRuntime.dll" Private="false"/>
+    <PackageReference Include="NAudio.WinForms" Version="2.2.1"/>
+    <Reference Include="System.Runtime" />
+    <Reference Include="System.Runtime.InteropServices.WindowsRuntime" />
+  </ItemGroup>
+</Project>
