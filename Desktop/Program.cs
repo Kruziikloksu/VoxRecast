@@ -64,6 +64,7 @@ namespace VoxRecast
                     throw new Exception("Dictation test failed");
                 var reply = Synthesis.Wave(result,voice,1.15).GetAwaiter().GetResult();
                 log.WriteLine("Re-synthesized bytes: "+reply.Length);
+                RecordingChecks.Run(log,pcm.ToArray());
             }
             bool checkOutput=sample=="--check-output";
             if (sample!=null && !checkOutput)

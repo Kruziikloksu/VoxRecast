@@ -19,7 +19,7 @@ VoxRecast 自有代码采用 [MIT](LICENSE)。本清单与 `notices/` 随 Window
 
 ## 原生组件的依赖
 
-构建配置见 [PrepareAssets.ps1](https://github.com/Kruziikloksu/VoxRecast/blob/v1.2.4/PrepareAssets.ps1) 及 [上游 CMake](https://github.com/k2-fsa/sherpa-onnx/tree/v1.12.23/cmake)。本构建不引入 sherpa-onnx 的 Piper 或 eSpeak NG 语音合成路径。
+构建配置见 [PrepareAssets.ps1](https://github.com/Kruziikloksu/VoxRecast/blob/v1.2.5/PrepareAssets.ps1) 及 [上游 CMake](https://github.com/k2-fsa/sherpa-onnx/tree/v1.12.23/cmake)。本构建不引入 sherpa-onnx 的 Piper 或 eSpeak NG 语音合成路径。
 
 | 组件与对应源码 | 许可与声明 |
 | --- | --- |

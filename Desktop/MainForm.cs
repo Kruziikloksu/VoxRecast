@@ -27,7 +27,10 @@ namespace VoxRecast
             "VoxRecast","settings.txt");
         readonly double[] rates = {.8, .9, 1, 1.1, 1.25, 1.5, 1.75};
         readonly VoiceInformation[] installed = Synthesis.Voices();
-        Clip clip;
+        Recording clip;
+        System.Threading.CancellationTokenSource recognition = new System.Threading.CancellationTokenSource();
+        readonly System.Diagnostics.Stopwatch duration = new System.Diagnostics.Stopwatch();
+        long displayedSeconds;
         WaveOutEvent player;
         int epoch;
         bool mouseHeld, lastDown, lastEscape, closing;
@@ -74,9 +77,9 @@ namespace VoxRecast
             foreach(double r in rates) speed.Items.Add(r.ToString("0.##")+" ×");
             auto = new CheckBox { Text="松开后自动朗读", ForeColor=Color.White, AutoSize=true, Location=new Point(28,230) };
             Controls.Add(auto);
-            AddLabel("单次最长 15 秒    ·    朗读时可继续录音    ·    最小化可用",270,227,449,28,9,Muted).TextAlign=ContentAlignment.MiddleRight;
+            AddLabel("朗读时可继续录音    ·    最小化可用",270,227,449,28,9,Muted).TextAlign=ContentAlignment.MiddleRight;
             transcript = new TextBox { Multiline=true, BorderStyle=BorderStyle.None, ForeColor=Color.White,
-                Font=new Font("Microsoft YaHei UI",13f),BackColor=Panel, ScrollBars=ScrollBars.Vertical,MaxLength=500 };
+                Font=new Font("Microsoft YaHei UI",13f),BackColor=Panel, ScrollBars=ScrollBars.Vertical,MaxLength=0 };
             var box = new Panel { BackColor=Panel, Location=new Point(28,267),Size=new Size(690,102) };
             Controls.Add(box); box.Controls.Add(transcript); transcript.SetBounds(14,12,665,78);
             status = AddLabel("",28,376,690,38,10,Accent);
@@ -121,7 +124,7 @@ namespace VoxRecast
             Shown += (_,__) => { lastDown=Down(); poll.Start(); Dictation.WarmUp(language.Text); };
             language.SelectionChangeCommitted+=(_,__)=>Dictation.WarmUp(language.Text);
             FormClosing += (_,__) => { closing=true;poll.Stop();Cancel();Save(); };
-            FormClosed += (_,__) => poll.Dispose();
+            FormClosed += (_,__) => {poll.Dispose();recognition.Dispose();};
             foreach(var list in new[]{input,output,language,voices,speed}) list.SelectionChangeCommitted+=(_,__)=>Save();
             auto.CheckedChanged+=(_,__)=>Save();
         }
@@ -220,11 +223,17 @@ namespace VoxRecast
             else if(clip!=null)
             {
                 meter.Value=clip.Level;
+                if(displayedSeconds!=duration.ElapsedMilliseconds/1000) RecordingCaption();
                 if(clip.Ended || (!mouseHeld && !down)) EndClip();
             }
             lastDown=down;lastEscape=escape;
         }
         void MouseReleased() { if(mouseHeld){mouseHeld=false;EndClip();} }
+        void RecordingCaption()
+        {
+            displayedSeconds=duration.ElapsedMilliseconds/1000;
+            talk.Text=$"正在听…    {displayedSeconds/60:00}:{displayedSeconds%60:00}";
+        }
         void Caption()
         {
             hotkey.Text=shortcut.Title;
@@ -246,7 +255,7 @@ namespace VoxRecast
                 hotkey.Enabled=refresh.Enabled=auto.Enabled=free;
             speak.Enabled=clip==null && pipeline.Decoding==0;
             if(clip==null){Caption();meter.Value=0;}
-            else talk.Text="正在听…";
+            else RecordingCaption();
             int n=pipeline.ListeningQueue;
             var stages=new System.Collections.Generic.List<string>();
             if(clip!=null) stages.Add("录音中，松开结束");
@@ -271,30 +280,21 @@ namespace VoxRecast
                     (index>=0 && WaveInEvent.GetCapabilities(index).ProductName!=input.Text))
                     throw new InvalidOperationException("请选择可用的录音麦克风，或刷新设备");
                 if(language.SelectedIndex<0) throw new InvalidOperationException("请安装 Windows 语音识别包");
-                clip=new Clip(index);
+                clip=new Recording(index,language.Text,recognition.Token);
+                duration.Restart();
                 UpdateControls();
             }
             catch(Exception e) { mouseHeld=false; Status(e.GetBaseException().Message,true); }
         }
-        static async Task<byte[]> ReleaseMic(Clip current)
-        {
-            using(current) return await current.Finish();
-        }
-
         void EndClip()
         {
             if (clip==null) return;
+            duration.Stop();
             var current=clip; clip=null; mouseHeld=false;
             // Release immediately, including when another sentence is decoding.
-            var recording=ReleaseMic(current);
-            var choice=language.Text;
+            var recording=current.Finish();
             var autoplay=auto.Checked;
-            int id=epoch;
-            pipeline.Add(async () => {
-                var pcm=await recording;
-                if(id!=epoch)return "";
-                return await Dictation.Decode(pcm,choice);
-            }, text => {
+            pipeline.Add(()=>recording, text => {
                 if(text.Length==0){Feedback("没有识别到语音，请检查输入设备或重新说一次",true);return;}
                 transcript.Text=text;
                 if(!autoplay)Feedback("识别完成   ·   可修改文字后点击朗读");
@@ -305,9 +305,15 @@ namespace VoxRecast
         {
             int id=epoch;
             if(voices.SelectedIndex<0) throw new InvalidOperationException("未找到微软语音");
-            byte[] bytes=await Synthesis.Wave(text,installed[voices.SelectedIndex],rates[speed.SelectedIndex]);
-            if(id!=epoch)return;
-            await PlayWave(bytes);
+            var voice=installed[voices.SelectedIndex];
+            double rate=rates[speed.SelectedIndex];
+            foreach(var part in Synthesis.Parts(text))
+            {
+                if(id!=epoch)return;
+                byte[] bytes=await Synthesis.Wave(part,voice,rate);
+                if(id!=epoch)return;
+                await PlayWave(bytes);
+            }
             if(id==epoch)Feedback("朗读完成   ·   可以继续说话");
         }
 
@@ -339,6 +345,10 @@ namespace VoxRecast
         void Cancel()
         {
             ++epoch;
+            duration.Stop();
+            recognition.Cancel();
+            recognition.Dispose();
+            recognition=new System.Threading.CancellationTokenSource();
             mouseHeld=false;
             var old=clip;clip=null;
             old?.Dispose();
